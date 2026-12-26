@@ -8,6 +8,7 @@ import { OptionsPanel } from './components/OptionsPanel';
 import { PriceChart } from './components/PriceChart';
 import { ScenariosCard } from './components/ScenariosCard';
 import { loadArchiveIndex, loadReport } from './loadReport';
+import { mergeTickerTabs, readTickerFromLocation, tickerSearch } from './tickerUrl';
 
 type TabKey = 'report' | 'patterns' | 'levels' | 'news' | 'archive';
 
@@ -24,7 +25,9 @@ function resultLabel(result: ForecastResult): string {
 }
 
 export function App() {
-  const [ticker, setTicker] = useState('SPY');
+  const [ticker, setTicker] = useState(() =>
+    typeof window === 'undefined' ? 'SPY' : readTickerFromLocation(window.location)
+  );
   const [dated, setDated] = useState<string | undefined>(undefined);
   const [report, setReport] = useState<SpyArchive | null>(null);
   const [index, setIndex] = useState<ArchiveIndexEntry[]>([]);
@@ -52,10 +55,37 @@ export function App() {
     void refresh();
   }, [refresh]);
 
-  const tickers = useMemo(() => {
-    const fromReport = report?.tickers ?? [];
-    return Array.from(new Set(['SPY', 'QQQ', ...fromReport, ticker]));
-  }, [report, ticker]);
+  useEffect(() => {
+    const next = readTickerFromLocation(window.location);
+    const search = tickerSearch(next, window.location.search);
+    if (window.location.search !== search || window.location.hash) {
+      window.history.replaceState({}, '', `${window.location.pathname}${search}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      const next = readTickerFromLocation(window.location);
+      setTicker((current) => (current === next ? current : next));
+      setDated(undefined);
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
+  }, []);
+
+  const selectTicker = (next: string) => {
+    setDated(undefined);
+    setTicker(next);
+    const search = tickerSearch(next, window.location.search);
+    const url = `${window.location.pathname}${search}`;
+    window.history.pushState({}, '', url);
+  };
+
+  const tickers = useMemo(() => mergeTickerTabs([...(report?.tickers ?? []), ticker]), [report, ticker]);
 
   if (!report) {
     return (
@@ -86,38 +116,34 @@ export function App() {
   return (
     <div className="app">
       <header className="header">
-        <div>
-          <div className="eyebrow">DAILY TRADE REPORT</div>
-          <h1 className="title">{report.symbol}</h1>
-          <div className="price-row">
-            <span className="price">${report.referencePrice.toFixed(2)}</span>
-            <span style={{ color: movePct >= 0 ? '#22C55E' : '#EF4444', fontWeight: 700 }}>
-              {movePct >= 0 ? '+' : ''}
-              {movePct.toFixed(2)}%
-            </span>
+        <div className="header-top">
+          <div>
+            <div className="eyebrow">DAILY TRADE REPORT</div>
+            <h1 className="title">{report.symbol}</h1>
+            <div className="price-row">
+              <span className="price">${report.referencePrice.toFixed(2)}</span>
+              <span style={{ color: movePct >= 0 ? '#22C55E' : '#EF4444', fontWeight: 700 }}>
+                {movePct >= 0 ? '+' : ''}
+                {movePct.toFixed(2)}%
+              </span>
+            </div>
           </div>
-        </div>
-        <div className="controls">
-          <label>
-            <span className="muted">Ticker </span>
-            <select
-              value={ticker}
-              onChange={(event) => {
-                setDated(undefined);
-                setTicker(event.target.value);
-              }}
-            >
-              {tickers.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
           <button className="btn primary" onClick={() => void refresh()}>
-            Refresh report
+            Refresh
           </button>
         </div>
+        <nav className="ticker-tabs" aria-label="Ticker">
+          {tickers.map((item) => (
+            <button
+              key={item}
+              className={`ticker-tab ${item === ticker ? 'active' : ''}`}
+              aria-current={item === ticker ? 'page' : undefined}
+              onClick={() => selectTicker(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
       </header>
 
       {message ? <div className={`banner ${sample ? 'sample' : ''}`}>{message}</div> : null}

@@ -41,10 +41,10 @@ jobs:
         env:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
           ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
-        run: npx tsx src/cli.ts update --tickers SPY
+        run: npx tsx src/cli.ts update --tickers SPY,QQQ
 
       - name: Generate report
-        run: npx tsx src/cli.ts generate-report --tickers SPY
+        run: npx tsx src/cli.ts generate-report --tickers SPY,QQQ
 
       - name: Commit archive and report
         id: commit

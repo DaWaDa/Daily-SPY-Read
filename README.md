@@ -13,9 +13,13 @@ The published site is [https://DaWaDa.github.io/Daily-SPY-Read/](https://DaWaDa.
 - Options panel with dealer GEX and DEX charts
 - Market news and macro briefing
 - Archived reports and prediction history
-- Ticker selector, defaulting to SPY and ready for QQQ
+- Dedicated SPY and QQQ tabs, with room for more ticker tabs later
+- Bookmarkable ticker URLs such as `?ticker=QQQ`
+- iPhone Add to Home Screen / PWA metadata
 
 Until the first live backfill lands, the app renders committed sample report JSON.
+
+On iPhone, open the Pages URL in Safari and use **Share → Add to Home Screen**.
 
 ## Setup
 
@@ -42,16 +46,16 @@ Optional: set `ALPACA_DATA_FEED` to `sip` if the account has consolidated tape a
 ## First 1-year backfill
 
 1. Open **Actions → Backfill 5-minute archive → Run workflow**.
-2. Leave `tickers` as `SPY` and `days` as `365`.
-3. The workflow writes `data/bars_5m/SPY/YYYY-MM.csv`, rebuilds `market.db`, generates `public/reports/`, commits to `main`, and deploys Pages.
+2. Leave `tickers` as `SPY,QQQ` and `days` as `365`.
+3. The workflow writes `data/bars_5m/<TICKER>/YYYY-MM.csv`, rebuilds `market.db`, generates `public/reports/`, commits to `main`, and deploys Pages.
 
 Locally:
 
 ```bash
 export ALPACA_API_KEY=...
 export ALPACA_API_SECRET=...
-npm run backfill -- --tickers SPY --days 365
-npm run generate-report -- --tickers SPY
+npm run backfill -- --tickers SPY,QQQ --days 365
+npm run generate-report -- --tickers SPY,QQQ
 ```
 
 `market.db` is gitignored and rebuilt from `data/bars_5m/` in seconds.
@@ -61,19 +65,21 @@ npm run generate-report -- --tickers SPY
 **Daily report** runs on weekday post-close cron and `workflow_dispatch`. It appends sessions newer than the latest stored date, rebuilds SQLite, regenerates the report, and commits the archive.
 
 ```bash
-npm run update -- --tickers SPY
-npm run generate-report -- --tickers SPY
+npm run update -- --tickers SPY,QQQ
+npm run generate-report -- --tickers SPY,QQQ
 ```
 
 Previously stored bars are never overwritten.
 
-## Add tickers such as QQQ
+## Add more tickers
 
-1. Add the symbol to `config/tickers.json`, or pass `--tickers SPY,QQQ`.
-2. Run the backfill workflow with `tickers=SPY,QQQ`.
+SPY and QQQ are the default tabs and the default workflow ticker list.
+
+1. Add the symbol to `config/tickers.json`, or pass `--tickers SPY,QQQ,IWM`.
+2. Run the backfill workflow with the expanded ticker list.
 3. Generate reports for the same list.
 
-The web ticker selector already includes QQQ. After QQQ has a published `public/reports/QQQ/latest.json`, the selector loads that snapshot.
+The web app turns each published ticker into a top-level tab. Open `?ticker=QQQ` to land on the QQQ tab directly.
 
 ## Data layout
 

@@ -6,7 +6,7 @@ on:
       tickers:
         description: Comma-separated tickers
         required: true
-        default: SPY
+        default: SPY,QQQ
       days:
         description: Calendar days of 5-minute history to pull
         required: true

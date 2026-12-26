@@ -38,10 +38,13 @@ export function PriceChart({
   }
 
   const height = Math.max(340, Math.min(460, Math.round(width * 0.72)));
+  const compact = width < 520;
   const keyMarkers = levels.map((level) => ({
     id: level.id,
     price: level.price,
-    text: level.label ? `${formatLevelPrice(level.price)} ${level.label}` : formatLevelPrice(level.price),
+    text: level.label
+      ? `${formatLevelPrice(level.price)} ${compact ? level.label.split('/')[0] : level.label}`
+      : formatLevelPrice(level.price),
     color: level.price > lastPrice ? '#FCA5A5' : '#86EFAC',
   }));
   const optionMarkers = optionChartLevels(options ?? null).map((level) => ({
@@ -55,8 +58,8 @@ export function PriceChart({
     ...keyMarkers.map((marker) => marker.text.length),
     ...optionMarkers.map((marker) => marker.text.length)
   );
-  const fontSize = width < 520 ? 11 : 10;
-  const gutter = Math.min(width * 0.46, Math.max(108, longestLabel * (fontSize * 0.62) + 14));
+  const fontSize = width < 520 ? 10 : 10;
+  const gutter = Math.min(width * 0.5, Math.max(112, longestLabel * (fontSize * 0.62) + 16));
   const padLeft = 8;
   const padTop = 16;
   const padBottom = 24;

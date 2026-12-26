@@ -27,8 +27,8 @@ export function LevelsMap({
   const width = useWidth(boxRef, 720);
   const [openId, setOpenId] = useState<string | null>(null);
   const levels = useMemo(() => buildLevelsMap({ daily, intraday, sessionDate, vixClose }), [daily, intraday, sessionDate, vixClose]);
-  const height = Math.max(320, levels.length * 42 + 28);
-  const placed = useMemo(() => layoutMapLevels(levels, height, 40), [levels, height]);
+  const height = Math.max(320, levels.length * 48 + 28);
+  const placed = useMemo(() => layoutMapLevels(levels, height, 44), [levels, height]);
   if (placed.length === 0) return null;
 
   return (
@@ -73,6 +73,7 @@ export function LevelsMap({
                 textAlign: 'left',
                 cursor: 'pointer',
                 padding: 0,
+                minHeight: 44,
               }}
             >
               <div>

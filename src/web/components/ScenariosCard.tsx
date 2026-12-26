@@ -41,7 +41,14 @@ export function ScenariosCard({
       }),
     [daily, intraday, sessionDate, direction, confidence, releases, fomcDecisionDates, vixClose]
   );
-  if (!card) return null;
+  if (!card) {
+    return (
+      <section className="card">
+        <h2>Scenarios and triggers</h2>
+        <p className="muted">Scenarios and triggers are not available for this session yet.</p>
+      </section>
+    );
+  }
   return (
     <section className="card">
       <h2>Scenarios and triggers</h2>

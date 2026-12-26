@@ -7,6 +7,8 @@ test('readTickerFromLocation prefers the query param and accepts a hash', () => 
   assert.equal(readTickerFromLocation({ search: '', hash: '#QQQ' }), 'QQQ');
   assert.equal(readTickerFromLocation({ search: '?ticker=spy', hash: '#QQQ' }), 'SPY');
   assert.equal(readTickerFromLocation({ search: '', hash: '' }), 'SPY');
+  assert.equal(readTickerFromLocation({ search: '', hash: '#scenarios' }), 'SPY');
+  assert.equal(readTickerFromLocation({ search: '', hash: '#QQQ/scenarios' }), 'QQQ');
 });
 
 test('tickerSearch writes a bookmarkable query param', () => {

@@ -2,6 +2,16 @@
 
 All notable changes to Daily SPY Read are documented in this file.
 
+## [1.1.0] - 2026-12-25
+
+### Web app
+
+- Moved Scenarios & Triggers into its own top-level tab in the header navigation, next to Report and the other views.
+- SPY and QQQ ticker tabs stay in place, so the Scenarios & Triggers tab always shows the selected ticker and updates when the ticker changes.
+- Removed the duplicated Scenarios & Triggers card from the bottom of the main report.
+- Bookmarkable view URLs such as `?ticker=QQQ&tab=scenarios`, with hash aliases still accepted.
+- Keyboard-accessible view tabs and a wrapping top tab bar sized for the 390px iPhone layout.
+
 ## [1.0.0] - 2026-12-25
 
 Initial release of Daily SPY Read.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { summarizeForecasts } from '../analysis/technicalAnalysis';
 import type { ArchiveIndexEntry, DirectionBias, ForecastResult, SpyArchive } from '../types/trading';
 import { formatDisplayDate, formatPacificStamp } from '../utils/dates';
@@ -7,10 +7,20 @@ import { MarketNewsPanel } from './components/MarketNewsPanel';
 import { OptionsPanel } from './components/OptionsPanel';
 import { PriceChart } from './components/PriceChart';
 import { ScenariosCard } from './components/ScenariosCard';
+import { appUrl, readAppLocation, type AppTab } from './appUrl';
 import { loadArchiveIndex, loadReport } from './loadReport';
-import { mergeTickerTabs, readTickerFromLocation, tickerSearch } from './tickerUrl';
+import { mergeTickerTabs } from './tickerUrl';
 
-type TabKey = 'report' | 'patterns' | 'levels' | 'news' | 'archive';
+type TabKey = AppTab;
+
+const VIEW_TABS: Array<[TabKey, string]> = [
+  ['report', 'Report'],
+  ['scenarios', 'Scenarios & Triggers'],
+  ['patterns', 'Patterns'],
+  ['levels', 'Key Levels'],
+  ['news', 'News'],
+  ['archive', 'Archive'],
+];
 
 function directionColor(direction: DirectionBias): string {
   if (direction === 'BULLISH') return '#22C55E';
@@ -24,17 +34,22 @@ function resultLabel(result: ForecastResult): string {
   return 'PENDING';
 }
 
+function readInitialLocation() {
+  if (typeof window === 'undefined') return { ticker: 'SPY', tab: 'report' as TabKey };
+  return readAppLocation(window.location);
+}
+
 export function App() {
-  const [ticker, setTicker] = useState(() =>
-    typeof window === 'undefined' ? 'SPY' : readTickerFromLocation(window.location)
-  );
+  const initial = readInitialLocation();
+  const [ticker, setTicker] = useState(initial.ticker);
   const [dated, setDated] = useState<string | undefined>(undefined);
   const [report, setReport] = useState<SpyArchive | null>(null);
   const [index, setIndex] = useState<ArchiveIndexEntry[]>([]);
-  const [tab, setTab] = useState<TabKey>('report');
+  const [tab, setTab] = useState<TabKey>(initial.tab);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [sample, setSample] = useState(false);
+  const viewTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -55,18 +70,23 @@ export function App() {
     void refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    const next = readTickerFromLocation(window.location);
-    const search = tickerSearch(next, window.location.search);
-    if (window.location.search !== search || window.location.hash) {
-      window.history.replaceState({}, '', `${window.location.pathname}${search}`);
-    }
+  const writeLocation = useCallback((nextTicker: string, nextTab: TabKey, mode: 'push' | 'replace') => {
+    const url = appUrl(window.location.pathname, nextTicker, nextTab, window.location.search);
+    if (`${window.location.pathname}${window.location.search}` === url && !window.location.hash) return;
+    if (mode === 'push') window.history.pushState({}, '', url);
+    else window.history.replaceState({}, '', url);
   }, []);
 
   useEffect(() => {
+    const next = readAppLocation(window.location);
+    writeLocation(next.ticker, next.tab, 'replace');
+  }, [writeLocation]);
+
+  useEffect(() => {
     const syncFromUrl = () => {
-      const next = readTickerFromLocation(window.location);
-      setTicker((current) => (current === next ? current : next));
+      const next = readAppLocation(window.location);
+      setTicker((current) => (current === next.ticker ? current : next.ticker));
+      setTab((current) => (current === next.tab ? current : next.tab));
       setDated(undefined);
     };
     window.addEventListener('popstate', syncFromUrl);
@@ -80,9 +100,27 @@ export function App() {
   const selectTicker = (next: string) => {
     setDated(undefined);
     setTicker(next);
-    const search = tickerSearch(next, window.location.search);
-    const url = `${window.location.pathname}${search}`;
-    window.history.pushState({}, '', url);
+    writeLocation(next, tab, 'push');
+  };
+
+  const selectTab = (next: TabKey) => {
+    setTab(next);
+    writeLocation(ticker, next, 'push');
+  };
+
+  const onViewTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = VIEW_TABS.length - 1;
+    let nextIndex = index;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = index === last ? 0 : index + 1;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = index === 0 ? last : index - 1;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = last;
+    else return;
+    event.preventDefault();
+    const next = VIEW_TABS[nextIndex]?.[0];
+    if (!next) return;
+    selectTab(next);
+    viewTabRefs.current[nextIndex]?.focus();
   };
 
   const tickers = useMemo(() => mergeTickerTabs([...(report?.tickers ?? []), ticker]), [report, ticker]);
@@ -94,7 +132,7 @@ export function App() {
           <h1>{loading ? 'Loading the daily read…' : 'The report could not be loaded.'}</h1>
           <p className="muted">{message ?? 'Fetching the published snapshot.'}</p>
           {!loading ? (
-            <button className="btn primary" onClick={() => void refresh()}>
+            <button className="btn primary" type="button" onClick={() => void refresh()}>
               Try again
             </button>
           ) : null}
@@ -128,7 +166,7 @@ export function App() {
               </span>
             </div>
           </div>
-          <button className="btn primary" onClick={() => void refresh()}>
+          <button className="btn primary" type="button" onClick={() => void refresh()}>
             Refresh
           </button>
         </div>
@@ -136,6 +174,7 @@ export function App() {
           {tickers.map((item) => (
             <button
               key={item}
+              type="button"
               className={`ticker-tab ${item === ticker ? 'active' : ''}`}
               aria-current={item === ticker ? 'page' : undefined}
               onClick={() => selectTicker(item)}
@@ -144,13 +183,34 @@ export function App() {
             </button>
           ))}
         </nav>
+        <div className="view-tabs" role="tablist" aria-label="Report views">
+          {VIEW_TABS.map(([key, label], index) => (
+            <button
+              key={key}
+              ref={(node) => {
+                viewTabRefs.current[index] = node;
+              }}
+              type="button"
+              role="tab"
+              id={`view-tab-${key}`}
+              className={`view-tab ${tab === key ? 'active' : ''}`}
+              aria-selected={tab === key}
+              aria-controls={`view-panel-${key}`}
+              tabIndex={tab === key ? 0 : -1}
+              onClick={() => selectTab(key)}
+              onKeyDown={(event) => onViewTabKeyDown(event, index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
 
       {message ? <div className={`banner ${sample ? 'sample' : ''}`}>{message}</div> : null}
 
       <main className="main">
         {tab === 'report' && latest ? (
-          <>
+          <div role="tabpanel" id="view-panel-report" aria-labelledby="view-tab-report">
             {report.marketBriefing?.banner ? <div className="alert">{report.marketBriefing.banner}</div> : null}
             <section className={`card signal ${latest.direction}`}>
               <div className="row">
@@ -217,22 +277,33 @@ export function App() {
                 </p>
               ))}
             </section>
+          </div>
+        ) : null}
 
-            <ScenariosCard
-              daily={report.candles}
-              intraday={report.intraday5m}
-              sessionDate={latest.forecastDate}
-              direction={latest.direction}
-              confidence={latest.confidence}
-              releases={report.marketBriefing?.releases}
-              fomcDecisionDates={report.marketBriefing?.fomc.map((meeting) => meeting.decisionDate)}
-              vixClose={report.vixClose}
-            />
-          </>
+        {tab === 'scenarios' ? (
+          <div role="tabpanel" id="view-panel-scenarios" aria-labelledby="view-tab-scenarios">
+            {latest ? (
+              <ScenariosCard
+                daily={report.candles}
+                intraday={report.intraday5m}
+                sessionDate={latest.forecastDate}
+                direction={latest.direction}
+                confidence={latest.confidence}
+                releases={report.marketBriefing?.releases}
+                fomcDecisionDates={report.marketBriefing?.fomc.map((meeting) => meeting.decisionDate)}
+                vixClose={report.vixClose}
+              />
+            ) : (
+              <section className="card">
+                <h2>Scenarios and triggers</h2>
+                <p className="muted">No {report.symbol} scenarios are available for this snapshot.</p>
+              </section>
+            )}
+          </div>
         ) : null}
 
         {tab === 'patterns' ? (
-          <>
+          <div role="tabpanel" id="view-panel-patterns" aria-labelledby="view-tab-patterns">
             <section className="card">
               <h2>Most frequent chart patterns</h2>
               <p className="muted">Ranked across the archived 1-year baseline ({report.candles.length} sessions).</p>
@@ -266,48 +337,54 @@ export function App() {
                 </div>
               ))}
             </section>
-          </>
+          </div>
         ) : null}
 
-        {tab === 'news' ? <MarketNewsPanel briefing={report.marketBriefing} /> : null}
+        {tab === 'news' ? (
+          <div role="tabpanel" id="view-panel-news" aria-labelledby="view-tab-news">
+            <MarketNewsPanel briefing={report.marketBriefing} />
+          </div>
+        ) : null}
 
         {tab === 'levels' ? (
-          <section className="card">
-            <h2>{report.symbol} key support and resistance</h2>
-            <p className="muted">
-              Four levels above and four below last ${report.referencePrice.toFixed(2)}, scored from the 1-year 5-minute and 10-minute archive.
-            </p>
-            {report.chartLevels.map((level) => {
-              const distPct = ((level.price - report.referencePrice) / report.referencePrice) * 100;
-              return (
-                <div key={level.id} className="level-row">
-                  <div>
-                    <strong>
-                      ${level.price.toFixed(2)}
-                      {level.label ? `  ${level.label}` : ''}
-                    </strong>
-                    <div className="muted">
-                      {level.touches} touches · confluence {level.confluenceScore ?? '—'}
-                      {level.holdRate !== null && level.holdRate !== undefined ? ` · held ${level.holdRate}% of ${level.tests ?? 0} tests` : ''}
+          <div role="tabpanel" id="view-panel-levels" aria-labelledby="view-tab-levels">
+            <section className="card">
+              <h2>{report.symbol} key support and resistance</h2>
+              <p className="muted">
+                Four levels above and four below last ${report.referencePrice.toFixed(2)}, scored from the 1-year 5-minute and 10-minute archive.
+              </p>
+              {report.chartLevels.map((level) => {
+                const distPct = ((level.price - report.referencePrice) / report.referencePrice) * 100;
+                return (
+                  <div key={level.id} className="level-row">
+                    <div>
+                      <strong>
+                        ${level.price.toFixed(2)}
+                        {level.label ? `  ${level.label}` : ''}
+                      </strong>
+                      <div className="muted">
+                        {level.touches} touches · confluence {level.confluenceScore ?? '—'}
+                        {level.holdRate !== null && level.holdRate !== undefined ? ` · held ${level.holdRate}% of ${level.tests ?? 0} tests` : ''}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ color: level.price > report.referencePrice ? '#EF4444' : '#22C55E', fontWeight: 800 }}>
+                        {level.price > report.referencePrice ? 'ABOVE' : 'BELOW'}
+                      </div>
+                      <div className="muted">
+                        {distPct >= 0 ? '+' : ''}
+                        {distPct.toFixed(2)}%
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <div style={{ color: level.price > report.referencePrice ? '#EF4444' : '#22C55E', fontWeight: 800 }}>
-                      {level.price > report.referencePrice ? 'ABOVE' : 'BELOW'}
-                    </div>
-                    <div className="muted">
-                      {distPct >= 0 ? '+' : ''}
-                      {distPct.toFixed(2)}%
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
+                );
+              })}
+            </section>
+          </div>
         ) : null}
 
         {tab === 'archive' ? (
-          <>
+          <div role="tabpanel" id="view-panel-archive" aria-labelledby="view-tab-archive">
             <section className="card">
               <h2>Archive status</h2>
               <p className="muted">
@@ -346,10 +423,11 @@ export function App() {
                   <button
                     key={`${entry.ticker}-${entry.forecastDate}-${entry.generatedAt}`}
                     className="list-item"
+                    type="button"
                     style={{ width: '100%', background: 'none', border: 0, color: 'inherit', cursor: 'pointer', textAlign: 'left' }}
                     onClick={() => {
                       setDated(entry.forecastDate);
-                      setTab('report');
+                      selectTab('report');
                     }}
                   >
                     <div>
@@ -384,25 +462,9 @@ export function App() {
                 </div>
               ))}
             </section>
-          </>
+          </div>
         ) : null}
       </main>
-
-      <nav className="tabs">
-        {(
-          [
-            ['report', 'Report'],
-            ['patterns', 'Patterns'],
-            ['levels', 'Key Levels'],
-            ['news', 'News'],
-            ['archive', 'Archive'],
-          ] as Array<[TabKey, string]>
-        ).map(([key, label]) => (
-          <button key={key} className={`tab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>
-            {label}
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # Daily SPY Read
 
-Version `1.0.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Version `1.1.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 Standalone daily trade report for SPY, with a persistent 1-year Alpaca 5-minute archive, 10-minute and daily aggregations, and a GitHub Pages web app.
 
@@ -11,12 +11,13 @@ The published site is [https://DaWaDa.github.io/Daily-SPY-Read/](https://DaWaDa.
 - Price chart with 4 key levels above and 4 below the reference price, plus 5-minute / 10-minute toggles
 - Levels Map
 - Daily directional assessment: direction, confidence, and rationale
-- Intraday bull / chop / bear scenarios
+- Dedicated Scenarios & Triggers tab for the selected ticker's intraday bull / chop / bear paths
 - Options panel with dealer GEX and DEX charts
 - Market news and macro briefing
 - Archived reports and prediction history
 - Dedicated SPY and QQQ tabs, with room for more ticker tabs later
-- Bookmarkable ticker URLs such as `?ticker=QQQ`
+- Top-level view tabs for Report, Scenarios & Triggers, Patterns, Key Levels, News, and Archive
+- Bookmarkable ticker and view URLs such as `?ticker=QQQ&tab=scenarios`
 - iPhone Add to Home Screen / PWA metadata
 
 Until the first live backfill lands, the app renders committed sample report JSON.

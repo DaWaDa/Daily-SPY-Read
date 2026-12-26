@@ -1,5 +1,7 @@
 # Daily SPY Read
 
+Version `1.0.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
 Standalone daily trade report for SPY, with a persistent 1-year Alpaca 5-minute archive, 10-minute and daily aggregations, and a GitHub Pages web app.
 
 The published site is [https://DaWaDa.github.io/Daily-SPY-Read/](https://DaWaDa.github.io/Daily-SPY-Read/).

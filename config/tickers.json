@@ -1,0 +1,5 @@
+{
+  "tickers": ["SPY", "QQQ"],
+  "days": 365,
+  "feed": "iex"
+}

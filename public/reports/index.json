@@ -1,0 +1,20 @@
+{
+  "reports": [
+    {
+      "ticker": "SPY",
+      "forecastDate": "2026-12-28",
+      "generatedAt": "2026-12-25T23:55:27.314Z",
+      "direction": "BULLISH",
+      "confidence": 61,
+      "path": "reports/SPY/2026-12-28.json"
+    },
+    {
+      "ticker": "QQQ",
+      "forecastDate": "2026-12-28",
+      "generatedAt": "2026-12-25T23:55:27.314Z",
+      "direction": "NEUTRAL",
+      "confidence": 53,
+      "path": "reports/QQQ/2026-12-28.json"
+    }
+  ]
+}

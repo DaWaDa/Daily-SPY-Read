@@ -1,0 +1,86 @@
+name: Backfill 5-minute archive
+
+on:
+  workflow_dispatch:
+    inputs:
+      tickers:
+        description: Comma-separated tickers
+        required: true
+        default: SPY,QQQ
+      days:
+        description: Calendar days of 5-minute history to pull
+        required: true
+        default: "365"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Backfill Alpaca archive
+        env:
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
+        run: npx tsx src/cli.ts backfill --tickers "${{ inputs.tickers }}" --days "${{ inputs.days }}"
+
+      - name: Generate report
+        run: npx tsx src/cli.ts generate-report --tickers "${{ inputs.tickers }}"
+
+      - name: Commit archive and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/bars_5m public/reports
+          if git diff --cached --quiet; then
+            echo "No archive or report change to commit."
+          else
+            git commit -m "Backfill ${{ inputs.tickers }} 5-minute archive and publish report"
+            git push origin HEAD:main
+          fi
+
+      - name: Build web app
+        env:
+          GITHUB_PAGES: "true"
+        run: npm run build
+
+      - name: Add SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: backfill
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

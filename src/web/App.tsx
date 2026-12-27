@@ -15,7 +15,6 @@ type TabKey = AppTab;
 
 const VIEW_TABS: Array<[TabKey, string]> = [
   ['report', 'Report'],
-  ['scenarios', 'Scenarios & Triggers'],
   ['patterns', 'Patterns'],
   ['levels', 'Key Levels'],
   ['news', 'News'],
@@ -154,13 +153,25 @@ export function App() {
   return (
     <div className="app">
       <header className="header">
-        <div className="header-top">
-          <div>
-            <div className="eyebrow">DAILY TRADE REPORT</div>
+        <div className="header-bar">
+          <nav className="ticker-tabs" aria-label="Ticker">
+            {tickers.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={`ticker-tab ${item === ticker ? 'active' : ''}`}
+                aria-current={item === ticker ? 'page' : undefined}
+                onClick={() => selectTicker(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+          <div className="price-block">
             <h1 className="title">{report.symbol}</h1>
             <div className="price-row">
               <span className="price">${report.referencePrice.toFixed(2)}</span>
-              <span style={{ color: movePct >= 0 ? '#22C55E' : '#EF4444', fontWeight: 700 }}>
+              <span className="price-change" style={{ color: movePct >= 0 ? '#22C55E' : '#EF4444' }}>
                 {movePct >= 0 ? '+' : ''}
                 {movePct.toFixed(2)}%
               </span>
@@ -170,19 +181,6 @@ export function App() {
             Refresh
           </button>
         </div>
-        <nav className="ticker-tabs" aria-label="Ticker">
-          {tickers.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`ticker-tab ${item === ticker ? 'active' : ''}`}
-              aria-current={item === ticker ? 'page' : undefined}
-              onClick={() => selectTicker(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </nav>
         <div className="view-tabs" role="tablist" aria-label="Report views">
           {VIEW_TABS.map(([key, label], index) => (
             <button
@@ -226,6 +224,17 @@ export function App() {
               <p className="muted">Based on the {formatDisplayDate(latest.date)} close. Data as of {formatPacificStamp(report.generatedAt)}</p>
               <p>{latest.summary}</p>
             </section>
+
+            <ScenariosCard
+              daily={report.candles}
+              intraday={report.intraday5m}
+              sessionDate={latest.forecastDate}
+              direction={latest.direction}
+              confidence={latest.confidence}
+              releases={report.marketBriefing?.releases}
+              fomcDecisionDates={report.marketBriefing?.fomc.map((meeting) => meeting.decisionDate)}
+              vixClose={report.vixClose}
+            />
 
             <PriceChart ticker={report.symbol} bars={report.intraday5m} levels={report.chartLevels} lastPrice={report.referencePrice} options={report.options} />
             <OptionsPanel positioning={report.options} ticker={report.symbol} />
@@ -277,28 +286,6 @@ export function App() {
                 </p>
               ))}
             </section>
-          </div>
-        ) : null}
-
-        {tab === 'scenarios' ? (
-          <div role="tabpanel" id="view-panel-scenarios" aria-labelledby="view-tab-scenarios">
-            {latest ? (
-              <ScenariosCard
-                daily={report.candles}
-                intraday={report.intraday5m}
-                sessionDate={latest.forecastDate}
-                direction={latest.direction}
-                confidence={latest.confidence}
-                releases={report.marketBriefing?.releases}
-                fomcDecisionDates={report.marketBriefing?.fomc.map((meeting) => meeting.decisionDate)}
-                vixClose={report.vixClose}
-              />
-            ) : (
-              <section className="card">
-                <h2>Scenarios and triggers</h2>
-                <p className="muted">No {report.symbol} scenarios are available for this snapshot.</p>
-              </section>
-            )}
           </div>
         ) : null}
 

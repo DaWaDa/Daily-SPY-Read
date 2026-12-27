@@ -1,6 +1,6 @@
 import { normalizeTicker } from './tickerUrl';
 
-export const APP_TABS = ['report', 'scenarios', 'patterns', 'levels', 'news', 'archive'] as const;
+export const APP_TABS = ['report', 'patterns', 'levels', 'news', 'archive'] as const;
 
 export type AppTab = (typeof APP_TABS)[number];
 
@@ -8,12 +8,12 @@ export const DEFAULT_TAB: AppTab = 'report';
 
 const TAB_ALIASES: Record<string, AppTab> = {
   report: 'report',
-  scenarios: 'scenarios',
-  scenario: 'scenarios',
-  triggers: 'scenarios',
-  'scenarios-triggers': 'scenarios',
-  'scenarios-and-triggers': 'scenarios',
-  'scenario-and-triggers': 'scenarios',
+  scenarios: 'report',
+  scenario: 'report',
+  triggers: 'report',
+  'scenarios-triggers': 'report',
+  'scenarios-and-triggers': 'report',
+  'scenario-and-triggers': 'report',
   patterns: 'patterns',
   levels: 'levels',
   'key-levels': 'levels',

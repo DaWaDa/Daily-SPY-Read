@@ -2,6 +2,16 @@
 
 All notable changes to Daily SPY Read are documented in this file.
 
+## [1.1.0] - 2026-12-25
+
+### Web app
+
+- Places Scenarios & Triggers in the main Report view, directly under the Predictions / directional call.
+- Moves Report, Patterns, Key Levels, News, and Archive into a top navigation bar on mobile and desktop, and removes the bottom tab bar.
+- Pins a compact sticky header with the SPY/QQQ switcher, current price and change, and the top view tabs so they stay visible while scrolling, including iPhone safe-area padding.
+- Bookmarkable view URLs such as `?ticker=QQQ&tab=levels`, with hash aliases still accepted. Older `tab=scenarios` links open the Report view.
+- Keyboard-accessible view tabs sized for a 390px iPhone layout.
+
 ## [1.0.0] - 2026-12-25
 
 Initial release of Daily SPY Read.

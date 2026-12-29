@@ -1,7 +1,7 @@
 import { argValue, hasFlag, loadConfig, parseTickers } from './data/config';
 import { backfill, updateArchive } from './data/pipeline';
 import { rebuildDatabase } from './data/sqlite';
-import { generateReports } from './report/buildReport';
+import { generateReports, reportsAreCurrent } from './report/buildReport';
 import { writeSampleReports } from './report/sample';
 
 function tickersFromArgv(argv: string[]): string[] {
@@ -30,6 +30,10 @@ async function main(): Promise<void> {
     return;
   }
   if (command === 'generate-report') {
+    if (hasFlag(argv, 'if-needed') && reportsAreCurrent({ tickers })) {
+      console.log('Reports are already current for this forecast and these market bars. Keeping the published snapshot.');
+      return;
+    }
     await generateReports({ tickers, skipNetwork: hasFlag(argv, 'skip-network') });
     return;
   }

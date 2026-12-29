@@ -57,20 +57,20 @@ describe('prediction session', () => {
     assert.equal(isReportGenerationTime(after), true);
   });
 
-  test('before 4:30 PM shows today and 4:30 PM rolls to the next session', () => {
-    const before = new Date(Date.UTC(2026, 0, 6, 0, 29));
-    const at = new Date(Date.UTC(2026, 0, 6, 0, 30));
-    assert.equal(pacificParts(before).hour, 16);
+  test('before 1:30 PM Pacific shows today and 1:30 PM rolls to the next session', () => {
+    const before = new Date(Date.UTC(2026, 0, 5, 21, 29));
+    const at = new Date(Date.UTC(2026, 0, 5, 21, 30));
+    assert.equal(pacificParts(before).hour, 13);
     assert.equal(pacificParts(before).minute, 29);
     assert.equal(predictionSessionDate(before), '2026-01-05');
     assert.equal(predictionSessionDate(at), '2026-01-06');
-    assert.equal(isRolloverPublishTime(before), false);
-    assert.equal(isRolloverPublishTime(at), true);
+    assert.equal(isRolloverPublishTime(new Date(Date.UTC(2026, 0, 6, 0, 29))), false);
+    assert.equal(isRolloverPublishTime(new Date(Date.UTC(2026, 0, 6, 0, 30))), true);
   });
 
-  test('Friday evening skips the weekend', () => {
-    const before = new Date(Date.UTC(2026, 0, 10, 0, 29));
-    const at = new Date(Date.UTC(2026, 0, 10, 0, 30));
+  test('Friday after the close skips the weekend', () => {
+    const before = new Date(Date.UTC(2026, 0, 9, 21, 29));
+    const at = new Date(Date.UTC(2026, 0, 9, 21, 30));
     assert.equal(predictionSessionDate(before), '2026-01-09');
     assert.equal(predictionSessionDate(at), '2026-01-12');
   });
@@ -95,7 +95,7 @@ describe('prediction session', () => {
   });
 
   test('Friday after 4:30 PM before Memorial Day shows Tuesday', () => {
-    const before = new Date(Date.UTC(2026, 4, 22, 23, 29));
+    const before = new Date(Date.UTC(2026, 4, 22, 20, 29));
     const at = new Date(Date.UTC(2026, 4, 22, 23, 30));
     const saturday = new Date(Date.UTC(2026, 4, 23, 17, 0));
     assert.equal(predictionSessionDate(before), '2026-05-22');
@@ -167,12 +167,21 @@ describe('DST and UTC cron slots', () => {
     assert.equal(predictionSessionDate(pdt), '2026-07-07');
     assert.equal(pacificParts(pdtWrong).hour, 15);
     assert.equal(isRolloverPublishTime(pdtWrong), false);
-    assert.equal(predictionSessionDate(pdtWrong), '2026-07-06');
+    assert.equal(predictionSessionDate(pdtWrong), '2026-07-07');
     assert.equal(pacificParts(pst).hour, 16);
     assert.equal(isRolloverPublishTime(pst), true);
     assert.equal(predictionSessionDate(pst), '2026-01-06');
     assert.equal(pacificParts(pstWrong).hour, 15);
     assert.equal(isRolloverPublishTime(pstWrong), false);
+  });
+
+  test('daily post-close cron slots forecast the next session in summer and winter', () => {
+    for (const hour of [21, 22]) {
+      assert.equal(predictionSessionDate(new Date(Date.UTC(2026, 6, 6, hour, 30))), '2026-07-07');
+      assert.equal(predictionSessionDate(new Date(Date.UTC(2026, 11, 28, hour, 30))), '2026-12-29');
+    }
+    assert.equal(predictionSessionDate(new Date(Date.UTC(2026, 6, 6, 20, 29))), '2026-07-06');
+    assert.equal(predictionSessionDate(new Date(Date.UTC(2026, 6, 6, 20, 30))), '2026-07-07');
   });
 });
 

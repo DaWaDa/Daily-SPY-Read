@@ -5,7 +5,18 @@ on:
     # Weekday post-close. 21:30 UTC is 4:30 PM EST / 5:30 PM EDT.
     - cron: "30 21 * * 1-5"
     - cron: "30 22 * * 1-5"
+    # GitHub can delay or drop scheduled runs. Later slots retry only if needed.
+    - cron: "17 23 * * 1-5"
+    - cron: "17 1,3 * * 2-6"
+    # Morning check before the next open recovers a missed previous evening.
+    - cron: "17 13 * * 1-5"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Regenerate and publish even if the current forecast is already published
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -19,6 +30,8 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.commit.outputs.published }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,7 +57,14 @@ jobs:
         run: npx tsx src/cli.ts update --tickers SPY,QQQ
 
       - name: Generate report
-        run: npx tsx src/cli.ts generate-report --tickers SPY,QQQ
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && 'true' || 'false' }}
+        run: |
+          if [ "$FORCE" = "true" ]; then
+            npx tsx src/cli.ts generate-report --tickers SPY,QQQ
+          else
+            npx tsx src/cli.ts generate-report --tickers SPY,QQQ --if-needed
+          fi
 
       - name: Commit archive and report
         id: commit
@@ -53,8 +73,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/bars_5m public/reports
           if git diff --cached --quiet; then
-            echo "No report change to publish."
-            echo "published=false" >> "$GITHUB_OUTPUT"
+            # Recover if an earlier run committed the report but failed to deploy it.
+            live=$(curl -fsS --max-time 15 --retry 2 "https://dawada.github.io/Daily-SPY-Read/reports/latest.json?ts=$(date +%s)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).generatedAt||""))}catch{}})') || true
+            local_generated=$(node -e "process.stdout.write(String(require('./public/reports/latest.json').generatedAt||''))")
+            if [ -n "$live" ] && [ "$live" = "$local_generated" ]; then
+              echo "No report change to publish."
+              echo "published=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "No report change, but the live site could not be confirmed current. Redeploying."
+              echo "published=true" >> "$GITHUB_OUTPUT"
+            fi
           else
             date=$(node -e "const r=require('./public/reports/latest.json'); process.stdout.write(r.dailyAssessments[0].forecastDate)")
             git commit -m "Publish SPY report for ${date}"
@@ -78,10 +106,15 @@ jobs:
         with:
           path: dist
 
+  # Pushes made with GITHUB_TOKEN do not start deploy-web.yml.
+  # This job deploys the artifact uploaded by the publish job directly.
   deploy:
     needs: publish
     if: needs.publish.outputs.published == 'true'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

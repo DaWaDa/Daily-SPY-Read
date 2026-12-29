@@ -1,6 +1,6 @@
 # Daily SPY Read
 
-Version `1.1.0`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
+Version `1.1.1`. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 Standalone daily trade report for SPY, with a persistent 1-year Alpaca 5-minute archive, 10-minute and daily aggregations, and a GitHub Pages web app.
 
@@ -65,7 +65,7 @@ npm run generate-report -- --tickers SPY,QQQ
 
 ## Daily updates
 
-**Daily report** runs on weekday post-close cron and `workflow_dispatch`. It appends sessions newer than the latest stored date, rebuilds SQLite, regenerates the report, and commits the archive.
+**Daily report** runs on weekday post-close cron and `workflow_dispatch`. Starting 30 minutes after the NYSE close, it forecasts the next trading session, appends new market data, rebuilds SQLite, commits the archive and report, and deploys GitHub Pages. Repeated and backup runs keep the existing report when it is already current. A manual run can select force to regenerate it.
 
 ```bash
 npm run update -- --tickers SPY,QQQ

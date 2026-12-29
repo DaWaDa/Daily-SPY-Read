@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   buildDailyAssessment,
   computePatternFrequencies,
@@ -283,19 +284,69 @@ export async function generateReports(options: {
   }
 
   const published = loadPublishedIndex(db);
-  writeArchiveIndex(
-    root,
-    published.map((row) => ({
-      ticker: row.ticker,
-      forecastDate: row.forecastDate,
-      generatedAt: row.generatedAt,
-      direction: (row.direction as ArchiveIndexEntry['direction']) || 'NEUTRAL',
-      confidence: row.confidence,
-      path: row.path,
-    }))
-  );
+  // The database is rebuilt on every run, so retain earlier entries from the committed index.
+  const current = published.map((row) => ({
+    ticker: row.ticker,
+    forecastDate: row.forecastDate,
+    generatedAt: row.generatedAt,
+    direction: (row.direction as ArchiveIndexEntry['direction']) || 'NEUTRAL',
+    confidence: row.confidence,
+    path: row.path,
+  }));
+  const currentPaths = new Set(current.map((entry) => entry.path));
+  writeArchiveIndex(root, [
+    ...index.filter(
+      (entry) =>
+        !currentPaths.has(entry.path) &&
+        existsSync(join(root, 'public', entry.path))
+    ),
+    ...current,
+  ]);
   db.close();
   return reports;
+}
+
+/** True when every requested ticker already has a report for this forecast and these bars. */
+export function reportsAreCurrent(options: { root?: string; tickers: string[]; now?: Date }): boolean {
+  const root = options.root ?? process.cwd();
+  const now = options.now ?? new Date();
+  const target = predictionSessionDate(now);
+  const db = openDatabase(join(root, DB_PATH));
+  try {
+    const read = (path: string): SpyArchive | null => {
+      try {
+        return JSON.parse(readFileSync(path, 'utf8')) as SpyArchive;
+      } catch {
+        return null;
+      }
+    };
+    const reportsDir = join(root, 'public', 'reports');
+    for (const ticker of options.tickers) {
+      const existing = read(join(reportsDir, ticker, 'latest.json'));
+      const dated = read(join(reportsDir, ticker, `${target}.json`));
+      if (!existing || !dated || !isDeepStrictEqual(existing, dated)) return false;
+      const daily = loadDailyCandles(db, ticker);
+      const bars5m = loadBars(db, 'bars_5m', ticker);
+      if (
+        existing.version !== REPORT_VERSION ||
+        existing.symbol !== ticker ||
+        existing.dataSource !== 'alpaca' ||
+        !isDeepStrictEqual(existing.tickers, options.tickers) ||
+        existing.dailyAssessments?.[0]?.forecastDate !== target ||
+        !isDeepStrictEqual(existing.candles, daily) ||
+        !isDeepStrictEqual(existing.intraday5m, keepRecentSessions(bars5m, 5))
+      ) {
+        return false;
+      }
+      if (ticker === 'SPY' || (!options.tickers.includes('SPY') && options.tickers[0] === ticker)) {
+        const latest = read(join(reportsDir, 'latest.json'));
+        if (!latest || !isDeepStrictEqual(existing, latest)) return false;
+      }
+    }
+    return options.tickers.length > 0;
+  } finally {
+    db.close();
+  }
 }
 
 export function listDatedReports(root: string, ticker: string): string[] {

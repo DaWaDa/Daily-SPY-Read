@@ -2,6 +2,15 @@
 
 All notable changes to Daily SPY Read are documented in this file.
 
+## [1.1.1] - 2026-12-28
+
+### Automation
+
+- Pass the daily publish result to the Pages deployment job so new reports reach the live site.
+- Generate the forecast for the next trading session 30 minutes after the NYSE close, matching the post-close schedule.
+- Add backup scheduled runs and skip duplicate publication when reports are already current.
+- Preserve earlier reports in the archive index.
+
 ## [1.1.0] - 2026-12-25
 
 ### Web app

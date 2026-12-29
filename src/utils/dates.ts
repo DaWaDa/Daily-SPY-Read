@@ -2,13 +2,13 @@
  * NYSE session clock for the daily report.
  *
  * The prediction on screen is for a specific NYSE trading day:
- * - On a trading day before 4:30 PM Pacific, that day.
- * - At and after 4:30 PM Pacific, the next day the NYSE is open
+ * - On a trading day before 1:30 PM Pacific (30 minutes after the NYSE close), that day.
+ * - At and after 1:30 PM Pacific, the next day the NYSE is open
  *   (Friday evening skips the weekend, and a Monday holiday).
  * - On weekends and full-day market holidays, the next open session.
  *
- * The published report is generated at 5:30 AM Pacific on trading days and
- * again after the 4:30 PM Pacific close. GitHub cron is UTC and often late,
+ * The published report is generated after the NYSE close on trading days.
+ * GitHub cron is UTC and often late,
  * so a delayed run still publishes when the snapshot for that session is
  * missing. Pacific wall time uses America/Los_Angeles, which follows the
  * PST/PDT change. Early-close days are still trading days.
@@ -17,7 +17,7 @@
 export const PACIFIC_ZONE = 'America/Los_Angeles';
 export const NEW_YORK_ZONE = 'America/New_York';
 
-/** 4:30 PM Pacific. At this minute the report rolls to the next NYSE session. */
+/** 4:30 PM Pacific legacy scheduling slot. */
 export const ROLLOVER_HOUR = 16;
 export const ROLLOVER_MINUTE = 30;
 
@@ -188,14 +188,14 @@ export function previousTradingDay(isoDate: string): string {
 
 /**
  * Trading day the report should show at `now`.
- * Before 4:30 PM Pacific on an NYSE session, that session.
+ * Before 1:30 PM Pacific (30 minutes after the NYSE close) on an NYSE session, that session.
  * Otherwise the next NYSE open.
  */
 export function predictionSessionDate(now: Date): string {
   const parts = pacificParts(now);
   const today = isoDate(parts.year, parts.month, parts.day);
   const minutes = parts.hour * 60 + parts.minute;
-  if (isNyseTradingDay(today) && minutes < ROLLOVER_MINUTES) return today;
+  if (isNyseTradingDay(today) && minutes < 13 * 60 + 30) return today;
   return nextTradingDay(today);
 }
 

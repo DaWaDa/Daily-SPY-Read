@@ -2,6 +2,22 @@
   "reports": [
     {
       "ticker": "SPY",
+      "forecastDate": "2026-12-31",
+      "generatedAt": "2026-12-30T23:37:40.210Z",
+      "direction": "NEUTRAL",
+      "confidence": 54,
+      "path": "reports/SPY/2026-12-31.json"
+    },
+    {
+      "ticker": "QQQ",
+      "forecastDate": "2026-12-31",
+      "generatedAt": "2026-12-30T23:37:40.210Z",
+      "direction": "NEUTRAL",
+      "confidence": 58,
+      "path": "reports/QQQ/2026-12-31.json"
+    },
+    {
+      "ticker": "SPY",
       "forecastDate": "2026-12-30",
       "generatedAt": "2026-12-30T20:14:09.933Z",
       "direction": "BULLISH",

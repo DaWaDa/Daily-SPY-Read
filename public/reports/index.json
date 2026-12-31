@@ -3,17 +3,17 @@
     {
       "ticker": "SPY",
       "forecastDate": "2026-12-31",
-      "generatedAt": "2026-12-30T23:37:40.210Z",
+      "generatedAt": "2026-12-31T20:31:44.534Z",
       "direction": "NEUTRAL",
-      "confidence": 54,
+      "confidence": 60,
       "path": "reports/SPY/2026-12-31.json"
     },
     {
       "ticker": "QQQ",
       "forecastDate": "2026-12-31",
-      "generatedAt": "2026-12-30T23:37:40.210Z",
-      "direction": "NEUTRAL",
-      "confidence": 58,
+      "generatedAt": "2026-12-31T20:31:44.534Z",
+      "direction": "BULLISH",
+      "confidence": 64,
       "path": "reports/QQQ/2026-12-31.json"
     },
     {
